@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro de Boletas - Fran &amp; Matías</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5d6b7d;
+      --border: #dfe5ec;
+      --accent: #111827;
+      --green: #16a34a;
+      --green-bg: #ecfdf3;
+      --fran: #ec4899;
+      --matias: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 12px; margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 26px; }
+    .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill-status, select, button, input {
+      border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); padding: 9px 12px; font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.success { background: var(--green); color: #fff; border-color: var(--green); }
+    button.ghost { background: transparent; }
+    .grid-summary {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
+    }
+    .card.liq { border-color: #86efac; background: var(--green-bg); }
+    .label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .big { font-size: 28px; font-weight: 800; margin: 6px 0; }
+    .grid-form {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px; margin-bottom: 16px;
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    .field input { width: 100%; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .seg.two { grid-template-columns: 1fr 1fr; }
+    .seg button { background: #fff; }
+    .seg button.active { border-color: var(--accent); background: #eef2ff; }
+    .actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+    .table-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .toast {
+      position: fixed; right: 18px; bottom: 18px; background: var(--accent);
+      color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px;
+      opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Registro de Boletas</h1>
+        <div class="sub">Control de gastos compartidos y liquidación mensual · Fran &amp; Matías</div>
+      </div>
+      <div class="toolbar">
+        <span id="syncStatus" class="pill-status">Sin configurar (usando local)</span>
+        <button type="button" id="btnSync">Sincronizar</button>
+        <select id="filtroPeriodo" aria-label="Período">
+          <option value="ALL">Todos los meses</option>
+        </select>
+      </div>
+    </header>
+
+    <section class="grid-summary">
+      <div class="card liq">
+        <div class="label">Liquidación final</div>
+        <div id="liqTexto" style="font-size:20px;font-weight:800;margin:6px 0;">¡Están a mano!</div>
+        <div id="liqDetalle" class="sub">Nadie le debe nada a nadie en este período.</div>
+      </div>
+      <div class="card">
+        <div class="label">Total período</div>
+        <div id="totalPeriodo" class="big">$0</div>
+        <div id="conteoPeriodo" class="sub">0 boletas · 0 ítems</div>
+      </div>
+      <div class="card">
+        <div class="label" style="color:var(--fran);">Fran</div>
+        <div class="sub">Pagó: <strong id="franPago">$0</strong></div>
+        <div class="sub">Consumió: <strong id="franConsumo">$0</strong></div>
+      </div>
+      <div class="card">
+        <div class="label" style="color:var(--matias);">Matías</div>
+        <div class="sub">Pagó: <strong id="matiasPago">$0</strong></div>
+        <div class="sub">Consumió: <strong id="matiasConsumo">$0</strong></div>
+      </div>
+    </section>
+
+    <section class="grid-form">
+      <div class="card">
+        <div class="actions" style="margin-top:0;margin-bottom:10px;">
+          <strong>Datos Base de la Boleta</strong>
+          <button type="button" id="btnNuevaBoleta">Nueva boleta</button>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="boleta">Boleta o Ref</label>
+            <input id="boleta" type="text" placeholder="Ej: 2661565568" />
+          </div>
+          <div class="field">
+            <label for="fecha">Fecha de compra</label>
+            <input id="fecha" type="date" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="establecimiento">Establecimiento</label>
+          <input id="establecimiento" type="text" placeholder="Ej: Lider 15 Norte" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Pagado por (¿quién puso la plata?)</label>
+          <div class="seg two" id="pagoGroup">
+            <button type="button" data-pago="Fran">Fran</button>
+            <button type="button" data-pago="Matías" class="active">Matías</button>
+          </div>
+        </div>
+      </div>
+
+      <form id="formProducto" class="card" novalidate>
+        <strong>Ingreso Rápido de Producto</strong>
+        <div class="row-2" style="margin-top:10px;">
+          <div class="field">
+            <label for="producto">Producto</label>
+            <input id="producto" type="text" placeholder="Ej: Desodorante, Tiritas Pollo..." />
+          </div>
+          <div class="field">
+            <label for="valor">Valor (CLP)</label>
+            <input id="valor" type="number" min="0" step="1" placeholder="4290" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Compra / ¿Para quién es?</label>
+          <div class="seg" id="compraGroup">
+            <button type="button" data-compra="Fran">Fran</button>
+            <button type="button" data-compra="Matías">Matías</button>
+            <button type="button" data-compra="Ambos" class="active">Ambos (50/50)</button>
+          </div>
+        </div>
+        <div class="actions">
+          <span class="sub">Presiona <strong>Enter</strong> para agregar rápido</span>
+          <button type="submit" class="primary">+ Agregar producto</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="table-bar">
+        <div>
+          <button type="button" id="tabDetalle" class="primary">Detalle de productos</button>
+          <button type="button" id="tabBoletas" class="ghost">Ver por boleta</button>
+          <span id="contadorFilas" class="sub" style="margin-left:8px;">0 filas</span>
+        </div>
+        <div class="toolbar">
+          <label class="sub"><input type="checkbox" id="chkHeaders" /> Con encabezados</label>
+          <button type="button" id="btnCopy8">Formato clásico (8 cols)</button>
+          <button type="button" id="btnCopy9" class="success">Copiar para Excel (con Pagó)</button>
+          <button type="button" id="btnClear" class="ghost">Borrar local</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="tablaPrincipal">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // PEGA AQUÍ TU URL TERMINADA EN /exec DE GOOGLE APPS SCRIPT
+    const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbx3oz-O_oIkvk_ufYiRFOQJo3qDpH5uRFxbaiYRBdchKYKBhvcU37kLniYGBcgtQ9bi/exec';
+    const STORAGE_KEY = 'boletas_fran_matias_v1';
+
+    let pagoActual = 'Matías';
+    let compraActual = 'Ambos';
+    let vistaActual = 'detalle';
+    let items = loadLocal();
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function setSyncStatus(text) {
+      $('syncStatus').textContent = text;
+    }
+
+    function hasValidApiUrl() {
+      return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(SHEETS_API_URL.trim());
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function toDisplayDate(isoOrStr) {
+      const s = String(isoOrStr || '').trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+      return s;
+    }
+
+    function toPeriodKey(isoOrStr) {
+      const s = String(isoOrStr || '').trim();
+      let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return `${m[1]}-${m[2]}`;
+      m = s.match(/^(\d{2})-(\d{2})-(\d{4})/);
+      if (m) return `${m[3]}-${m[2]}`;
+      return 'Sin fecha';
+    }
+
+    function fmtCLP(n) {
+      return '$' + Math.round(Number(n) || 0).toLocaleString('es-CL');
+    }
+
+    function getFilteredItems() {
+      const per = $('filtroPeriodo').value;
+      if (per === 'ALL') return items;
+      return items.filter((it) => toPeriodKey(it.fecha) === per);
+    }
+
+    function rebuildPeriodFilter() {
+      const sel = $('filtroPeriodo');
+      const prev = sel.value;
+      const periods = [...new Set(items.map((it) => toPeriodKey(it.fecha)))].sort().reverse();
+      sel.innerHTML = '<option value="ALL">Todos los meses</option>' +
+        periods.map((p) => `<option value="${p}">${p}</option>`).join('');
+      if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    }
+
+    function render() {
+      rebuildPeriodFilter();
+      const rows = getFilteredItems();
+
+      let total = 0, franPago = 0, matiasPago = 0, franCons = 0, matiasCons = 0;
+      const boletasSet = new Set();
+
+      rows.forEach((it) => {
+        const val = Number(it.valor) || 0;
+        const f = Number(it.fran) || 0;
+        const m = Number(it.matias) || 0;
+        total += val;
+        franCons += f;
+        matiasCons += m;
+        if (it.pago === 'Fran') franPago += val;
+        else matiasPago += val;
+        if (it.boleta) boletasSet.add(it.boleta);
+      });
+
+      $('totalPeriodo').textContent = fmtCLP(total);
+      $('conteoPeriodo').textContent = `${boletasSet.size} boletas · ${rows.length} ítems`;
+      $('franPago').textContent = fmtCLP(franPago);
+      $('franConsumo').textContent = fmtCLP(franCons);
+      $('matiasPago').textContent = fmtCLP(matiasPago);
+      $('matiasConsumo').textContent = fmtCLP(matiasCons);
+
+      const saldo = franPago - franCons; // >0: Matías debe a Fran; <0: Fran debe a Matías
+      if (Math.abs(saldo) < 1) {
+        $('liqTexto').textContent = '¡Están a mano!';
+        $('liqDetalle').textContent = 'Nadie le debe nada a nadie en este período.';
+      } else if (saldo > 0) {
+        $('liqTexto').textContent = `Matías le debe ${fmtCLP(saldo)} a Fran`;
+        $('liqDetalle').textContent = 'Fran puso más plata de la que consumió.';
+      } else {
+        $('liqTexto').textContent = `Fran le debe ${fmtCLP(Math.abs(saldo))} a Matías`;
+        $('liqDetalle').textContent = 'Matías puso más plata de la que consumió.';
+      }
+
+      const thead = $('tablaPrincipal').querySelector('thead');
+      const tbody = $('tablaPrincipal').querySelector('tbody');
+
+      if (vistaActual === 'detalle') {
+        thead.innerHTML = `<tr>
+          <th>Boleta o Ref</th><th>Fecha</th><th>Establecimiento</th><th>Producto</th>
+          <th class="num">Valor</th><th>Compra</th><th class="num">Fran</th><th class="num">Matías</th><th>Pagó</th>
+        </tr>`;
+        tbody.innerHTML = rows.map((it) => `<tr>
+          <td>${escapeHtml(it.boleta)}</td>
+          <td>${escapeHtml(toDisplayDate(it.fecha))}</td>
+          <td>${escapeHtml(it.establecimiento)}</td>
+          <td>${escapeHtml(it.producto)}</td>
+          <td class="num">${fmtCLP(it.valor)}</td>
+          <td>${escapeHtml(it.compra)}</td>
+          <td class="num">${fmtCLP(it.fran)}</td>
+          <td class="num">${fmtCLP(it.matias)}</td>
+          <td>${escapeHtml(it.pago)}</td>
+        </tr>`).join('');
+        $('contadorFilas').textContent = `${rows.length} filas`;
+      } else {
+        const grouped = new Map();
+        rows.forEach((it) => {
+          const key = `${it.boleta}|${toDisplayDate(it.fecha)}|${it.establecimiento}|${it.pago}`;
+          if (!grouped.has(key)) {
+            grouped.set(key, { boleta: it.boleta, fecha: toDisplayDate(it.fecha), est: it.establecimiento, pago: it.pago, total: 0, fran: 0, matias: 0, items: 0 });
+          }
+          const g = grouped.get(key);
+          g.total += Number(it.valor) || 0;
+          g.fran += Number(it.fran) || 0;
+          g.matias += Number(it.matias) || 0;
+          g.items += 1;
+        });
+        const gRows = [...grouped.values()];
+        thead.innerHTML = `<tr>
+          <th>Boleta o Ref</th><th>Fecha</th><th>Establecimiento</th><th>Pagó</th>
+          <th class="num">Ítems</th><th class="num">Total</th><th class="num">Fran</th><th class="num">Matías</th>
+        </tr>`;
+        tbody.innerHTML = gRows.map((g) => `<tr>
+          <td>${escapeHtml(g.boleta)}</td><td>${escapeHtml(g.fecha)}</td>
+          <td>${escapeHtml(g.est)}</td><td>${escapeHtml(g.pago)}</td>
+          <td class="num">${g.items}</td><td class="num">${fmtCLP(g.total)}</td>
+          <td class="num">${fmtCLP(g.fran)}</td><td class="num">${fmtCLP(g.matias)}</td>
+        </tr>`).join('');
+        $('contadorFilas').textContent = `${gRows.length} boletas`;
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    async function sendToSheets(item) {
+      if (!hasValidApiUrl()) {
+        setSyncStatus('Sin configurar (usando local)');
+        return;
+      }
+      setSyncStatus('Sincronizando...');
+      try {
+        await fetch(SHEETS_API_URL.trim(), {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'add', item })
+        });
+        setSyncStatus('Conectado a Google Sheets');
+      } catch {
+        setSyncStatus('Sin conexión (respaldo local)');
+      }
+    }
+
+    async function pullFromSheets() {
+      if (!hasValidApiUrl()) {
+        setSyncStatus('Sin configurar (usando local)');
+        return;
+      }
+      setSyncStatus('Sincronizando...');
+      try {
+        const res = await fetch(SHEETS_API_URL.trim(), { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.status === 'ok' && Array.isArray(data.rows)) {
+          items = data.rows;
+          saveLocal();
+          render();
+          setSyncStatus('Conectado a Google Sheets');
+          showToast('Sincronizado con Google Sheets');
+        }
+      } catch {
+        setSyncStatus('Sin conexión (respaldo local)');
+      }
+    }
+
+    function copyTSV(includePago) {
+      const rows = getFilteredItems();
+      if (!rows.length) return showToast('No hay filas para copiar');
+      const headers = includePago
+        ? ['Boleta o Ref','Fecha','Establecimiento','Producto','Valor','Compra','Fran','Matías','Pagó']
+        : ['Boleta o Ref','Fecha','Establecimiento','Producto','Valor','Compra','Fran','Matías'];
+
+      const lines = [];
+      if ($('chkHeaders').checked) lines.push(headers.join('\t'));
+      rows.forEach((it) => {
+        const base = [
+          it.boleta, toDisplayDate(it.fecha), it.establecimiento, it.producto,
+          Math.round(Number(it.valor) || 0), it.compra,
+          Math.round(Number(it.fran) || 0), Math.round(Number(it.matias) || 0)
+        ];
+        if (includePago) base.push(it.pago);
+        lines.push(base.join('\t'));
+      });
+      navigator.clipboard?.writeText(lines.join('\n'));
+      showToast('Copiado para Excel');
+    }
+
+    // Eventos de selección
+    document.querySelectorAll('#pagoGroup button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pagoActual = btn.dataset.pago;
+        document.querySelectorAll('#pagoGroup button').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.querySelectorAll('#compraGroup button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        compraActual = btn.dataset.compra;
+        document.querySelectorAll('#compraGroup button').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    $('formProducto').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const boleta = $('boleta').value.trim();
+      const fecha = $('fecha').value.trim();
+      const establecimiento = $('establecimiento').value.trim();
+      const producto = $('producto').value.trim();
+      const valor = Number($('valor').value);
+
+      if (!producto || !Number.isFinite(valor) || valor <= 0) {
+        return showToast('Ingresa producto y valor mayor a 0');
+      }
+
+      let fran = 0, matias = 0;
+      if (compraActual === 'Fran') fran = valor;
+      else if (compraActual === 'Matías') matias = valor;
+      else { fran = valor / 2; matias = valor / 2; }
+
+      const newItem = {
+        boleta, fecha, establecimiento, producto,
+        valor, compra: compraActual, fran, matias, pago: pagoActual
+      };
+
+      items.push(newItem);
+      saveLocal();
+      render();
+
+      $('producto').value = '';
+      $('valor').value = '';
+      $('producto').focus();
+
+      showToast('Producto guardado');
+      await sendToSheets(newItem);
+    });
+
+    $('btnNuevaBoleta').addEventListener('click', () => {
+      $('boleta').value = '';
+      $('establecimiento').value = '';
+      $('boleta').focus();
+    });
+
+    $('btnSync').addEventListener('click', pullFromSheets);
+    $('filtroPeriodo').addEventListener('change', render);
+    $('tabDetalle').addEventListener('click', () => { vistaActual = 'detalle'; $('tabDetalle').className = 'primary'; $('tabBoletas').className = 'ghost'; render(); });
+    $('tabBoletas').addEventListener('click', () => { vistaActual = 'boletas'; $('tabBoletas').className = 'primary'; $('tabDetalle').className = 'ghost'; render(); });
+    $('btnCopy8').addEventListener('click', () => copyTSV(false));
+    $('btnCopy9').addEventListener('click', () => copyTSV(true));
+    $('btnClear').addEventListener('click', () => {
+      if (!confirm('¿Borrar los datos guardados en este navegador?')) return;
+      items = [];
+      saveLocal();
+      render();
+    });
+
+    if (!$('fecha').value) {
+      $('fecha').value = new Date().toISOString().slice(0, 10);
+    }
+    render();
+    pullFromSheets();
+  </script>
+</body>
+</html>
